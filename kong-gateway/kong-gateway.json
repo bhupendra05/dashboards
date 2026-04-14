@@ -1,0 +1,179 @@
+{
+  "description": "Kong Gateway monitoring dashboard — tracks request rates, latency, bandwidth, upstream health, and error rates using Prometheus metrics from the Kong Prometheus plugin.",
+  "name": "Kong Gateway",
+  "tags": ["kong", "api-gateway", "prometheus"],
+  "layout": [
+    { "h": 2, "i": "1", "w": 6, "x": 0, "y": 0, "minH": 2, "minW": 2 },
+    { "h": 2, "i": "2", "w": 6, "x": 6, "y": 0, "minH": 2, "minW": 2 },
+    { "h": 2, "i": "3", "w": 6, "x": 0, "y": 2, "minH": 2, "minW": 2 },
+    { "h": 2, "i": "4", "w": 6, "x": 6, "y": 2, "minH": 2, "minW": 2 },
+    { "h": 3, "i": "5", "w": 12, "x": 0, "y": 4, "minH": 2, "minW": 2 },
+    { "h": 3, "i": "6", "w": 12, "x": 0, "y": 7, "minH": 2, "minW": 2 },
+    { "h": 3, "i": "7", "w": 6, "x": 0, "y": 10, "minH": 2, "minW": 2 },
+    { "h": 3, "i": "8", "w": 6, "x": 6, "y": 10, "minH": 2, "minW": 2 },
+    { "h": 3, "i": "9", "w": 6, "x": 0, "y": 13, "minH": 2, "minW": 2 },
+    { "h": 3, "i": "10", "w": 6, "x": 6, "y": 13, "minH": 2, "minW": 2 }
+  ],
+  "variables": [
+    {
+      "id": "var-service",
+      "name": "service",
+      "description": "Kong service name",
+      "type": "QUERY",
+      "queryValue": "label_values(kong_http_requests_total, service)",
+      "multiSelect": true,
+      "showALLOption": true,
+      "allSelected": true,
+      "selectedValue": "",
+      "sort": "ALPHABETICAL_ASC",
+      "order": 1,
+      "modificationUUID": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+    },
+    {
+      "id": "var-route",
+      "name": "route",
+      "description": "Kong route name",
+      "type": "QUERY",
+      "queryValue": "label_values(kong_http_requests_total, route)",
+      "multiSelect": true,
+      "showALLOption": true,
+      "allSelected": true,
+      "selectedValue": "",
+      "sort": "ALPHABETICAL_ASC",
+      "order": 2,
+      "modificationUUID": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "1",
+      "title": "Total Requests (per second)",
+      "description": "Rate of HTTP requests handled by Kong across all services and routes.",
+      "panelTypes": "graph",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum(rate(kong_http_requests_total{service=~\"$service\", route=~\"$route\"}[5m]))"
+      },
+      "yAxisUnit": "reqps",
+      "fillSpans": false,
+      "isStacked": false
+    },
+    {
+      "id": "2",
+      "title": "Active Connections",
+      "description": "Number of active client connections to Kong at this moment.",
+      "panelTypes": "value",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum(kong_nginx_connections_total{state=\"active\"})"
+      },
+      "yAxisUnit": "short",
+      "fillSpans": false,
+      "isStacked": false
+    },
+    {
+      "id": "3",
+      "title": "Ingress Bandwidth (bytes/sec)",
+      "description": "Rate of data flowing INTO Kong from clients.",
+      "panelTypes": "graph",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum(rate(kong_bandwidth_bytes_total{direction=\"ingress\", service=~\"$service\"}[5m]))"
+      },
+      "yAxisUnit": "Bps",
+      "fillSpans": false,
+      "isStacked": false
+    },
+    {
+      "id": "4",
+      "title": "Egress Bandwidth (bytes/sec)",
+      "description": "Rate of data flowing OUT of Kong to upstream services.",
+      "panelTypes": "graph",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum(rate(kong_bandwidth_bytes_total{direction=\"egress\", service=~\"$service\"}[5m]))"
+      },
+      "yAxisUnit": "Bps",
+      "fillSpans": false,
+      "isStacked": false
+    },
+    {
+      "id": "5",
+      "title": "HTTP Status Code Distribution",
+      "description": "Breakdown of HTTP response status codes (2xx success, 4xx client errors, 5xx server errors) returned by Kong.",
+      "panelTypes": "graph",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum by (code) (rate(kong_http_requests_total{service=~\"$service\", route=~\"$route\"}[5m]))"
+      },
+      "yAxisUnit": "reqps",
+      "fillSpans": false,
+      "isStacked": true
+    },
+    {
+      "id": "6",
+      "title": "Request Latency (p50 / p90 / p99)",
+      "description": "Kong upstream request latency percentiles — p50 (median), p90, and p99. High p99 values indicate tail latency issues.",
+      "panelTypes": "graph",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "histogram_quantile(0.99, sum by (le, service) (rate(kong_request_latency_ms_bucket{service=~\"$service\"}[5m])))"
+      },
+      "yAxisUnit": "ms",
+      "fillSpans": false,
+      "isStacked": false
+    },
+    {
+      "id": "7",
+      "title": "Upstream Health — Healthy Targets",
+      "description": "Count of upstream targets currently in a healthy state across all upstreams.",
+      "panelTypes": "value",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum(kong_upstream_target_health{state=\"healthy\"})"
+      },
+      "yAxisUnit": "short",
+      "fillSpans": false,
+      "isStacked": false
+    },
+    {
+      "id": "8",
+      "title": "Upstream Health — Unhealthy Targets",
+      "description": "Count of upstream targets currently in an unhealthy or DNS error state. Any value above 0 needs attention.",
+      "panelTypes": "value",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum(kong_upstream_target_health{state=~\"unhealthy|dns_error\"})"
+      },
+      "yAxisUnit": "short",
+      "fillSpans": false,
+      "isStacked": false
+    },
+    {
+      "id": "9",
+      "title": "5xx Error Rate",
+      "description": "Rate of 5xx server-side errors per second. A spike here indicates upstream service failures or Kong misconfigurations.",
+      "panelTypes": "graph",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum(rate(kong_http_requests_total{code=~\"5..\", service=~\"$service\", route=~\"$route\"}[5m]))"
+      },
+      "yAxisUnit": "reqps",
+      "fillSpans": false,
+      "isStacked": false
+    },
+    {
+      "id": "10",
+      "title": "Nginx Timers (Running / Pending)",
+      "description": "Number of Nginx timers in Running or Pending state inside Kong. Too many pending timers can indicate overload.",
+      "panelTypes": "graph",
+      "query": {
+        "queryType": "prometheus",
+        "promQL": "sum by (state) (kong_nginx_timers{state=~\"running|pending\"})"
+      },
+      "yAxisUnit": "short",
+      "fillSpans": false,
+      "isStacked": false
+    }
+  ]
+}
